@@ -2,12 +2,20 @@
 // this file only fills in the text and moves between them. Geometry: geometry.js, text: strings.js.
 import { S } from "./strings.js";
 import { loadPhoto, startEditing, design } from "./edit.js";
+import { setColour } from "./preview.js";
 import { openOrder } from "./order.js";
 
 const $ = (id) => document.getElementById(id);
 
 for (const el of document.querySelectorAll("[data-s]")) el.textContent = el.dataset.s.split(".").reduce((o, k) => o[k], S);
 const h = (tag, text, ...kids) => { const e = document.createElement(tag); e.textContent = text; e.append(...kids); return e; };
+$("colours").append(...S.colours.map(([id, name], i) => { // native radios: arrow keys and screen readers for free
+  const r = h("input", ""), sw = h("i", "");
+  Object.assign(r, { type: "radio", name: "colour", value: id, checked: !i });
+  sw.dataset.c = id;
+  return h("label", "", r, sw, h("span", name));
+}));
+$("colours").onchange = (e) => { setColour(e.target.value); $("marbleNote").hidden = e.target.value !== "marble"; };
 $("how").append(...S.how.map((t) => h("li", t)));
 $("prints").append(...S.prints.map((t) => h("figure", "", h("div", S.printsPlaceholder), h("figcaption", t))));
 $("faq").append(...S.faq.map(([q, a]) => h("details", "", h("summary", q), h("p", a))));

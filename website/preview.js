@@ -28,6 +28,46 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 const material = new THREE.MeshStandardMaterial({ color: 0x151410, roughness: 0.85, metalness: 0 });
+const COLOURS = { // id (strings.js S.colours) -> material look
+  black: { color: 0x151410, roughness: 0.85, metalness: 0 },
+  white: { color: 0xe9e6de, roughness: 0.85, metalness: 0 },
+  marble: { color: 0xffffff, roughness: 0.3, metalness: 0 },
+  red: { color: 0xd7261e, roughness: 0.8, metalness: 0 },
+};
+let marbleMap = null;
+function marbleTexture() { // white stone with a few wandering grey veins, drawn once
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const g = c.getContext("2d");
+  g.fillStyle = "#ecebe7";
+  g.fillRect(0, 0, 512, 512);
+  g.lineCap = "round";
+  for (let v = 0; v < 26; v++) {
+    const thick = v < 6;
+    let x = Math.random() * 512, y = Math.random() * 512, a = Math.random() * 6.3;
+    g.strokeStyle = thick ? "rgba(90,92,98,.55)" : "rgba(110,112,118,.3)";
+    g.lineWidth = thick ? 2.5 : 1;
+    g.beginPath(); g.moveTo(x, y);
+    for (let i = 0; i < 40; i++) {
+      a += (Math.random() - 0.5) * 1.1;
+      x += Math.cos(a) * 14; y += Math.sin(a) * 14;
+      g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+export function setColour(id) { // swaps the look only; the geometry is untouched
+  const { color, roughness, metalness } = COLOURS[id];
+  material.color.set(color);
+  Object.assign(material, { roughness, metalness });
+  material.map = id === "marble" ? (marbleMap ??= marbleTexture()) : null;
+  material.needsUpdate = true;
+}
 let sculpture = null;
 
 export function build3D(outline) { // the same outline that becomes the STL

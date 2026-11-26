@@ -43,6 +43,9 @@ export const S = {
   price: PRICE,
   priceNote: "150 mm of head on a flared base. Printed to order.",
   rights: "The photo is of me, or I have the permission of the person shown. If they're under 18, I'm their parent or guardian. It isn't a public figure.",
+  colourTitle: "Colour",
+  colours: [["black", "Matte black"], ["white", "Matte white"], ["marble", "Marble"], ["red", "Futurist red"]], // [id, name]: the id travels with the order
+  marbleNote: "Real marble filament is random: every head is unique.",
   checkout: "Checkout",
   back: "Back to the line",
   done: (id) => `Order ${id} downloaded. In the real shop, this is where you would pay.`,

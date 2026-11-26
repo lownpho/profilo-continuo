@@ -10,6 +10,8 @@ export function openOrder(design) {
   $("done").textContent = "";
 }
 
+export const colour = () => document.querySelector('input[name="colour"]:checked').value; // an id from strings.js S.colours
+
 $("rights").onchange = (e) => { $("checkout").disabled = !e.target.checked; };
 
 function orderId() {
@@ -29,6 +31,7 @@ $("checkout").onclick = () => {
   const id = orderId();
   const order = {
     orderId: id,
+    colour: colour(),
     date: new Date().toISOString(),
     photo: photo.toDataURL("image/png"),          // lossless: re-running the pipeline gives the same line
     orientation: { mirrored: auto.mirrored, flippedByCustomer: flip },

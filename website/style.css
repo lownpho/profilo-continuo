@@ -68,6 +68,18 @@ hr { border: 0; border-top: var(--rule); margin: 1.6rem 0; }
 
 .price { display: flex; align-items: baseline; gap: 1rem; margin: 1rem 0; }
 .price b { font: 900 3.4rem/1 var(--head); color: var(--red); }
+.colours { border: 0; padding: 0; margin: 1rem 0; }
+.colours legend { font: 900 1.7rem/1 var(--head); text-transform: uppercase; margin-bottom: .6rem; }
+.colours #colours { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.colours label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; font-weight: 600; }
+.colours input { position: absolute; opacity: 0; }
+.colours i { flex: none; width: 2.75rem; height: 2.75rem; border: 3px solid var(--ink); border-radius: 50%; }
+.colours input:checked + i { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--red); }
+.colours i[data-c="black"] { background: #151410; }
+.colours i[data-c="white"] { background: #e9e6de; }
+.colours i[data-c="marble"] { background: linear-gradient(120deg, #ecebe7 40%, #8a8c92 41% 44%, #ecebe7 45% 70%, #8a8c92 71% 72%, #ecebe7 73%); }
+.colours i[data-c="red"] { background: var(--red); }
+#marbleNote { margin: .6rem 0 0; font-size: .95rem; }
 label.check { display: grid; grid-template-columns: 2.75rem 1fr; gap: .7rem; align-items: start; cursor: pointer; font-size: .95rem; }
 label.check input { position: absolute; opacity: 0; }
 label.check i { width: 2.75rem; height: 2.75rem; border: 3px solid var(--ink); border-radius: 50%; display: grid; place-items: center; }
