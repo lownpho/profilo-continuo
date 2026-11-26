@@ -12,3 +12,10 @@ not_found_handling = "404-page" # unknown URLs serve website/404.html
 [[r2_buckets]]
 binding = "ORDERS"
 bucket_name = "profili-continui-orders"
+
+# Go-live mail (worker/mail.js): enable Email Routing on the domain, verify the maker's address as a
+# destination, then uncomment and set the vars (production values, not .dev.vars):
+#   SITE_URL = "https://<the real domain>"   MAIL_FROM = "shop@<the real domain>"   MAIL_TO = "<maker's verified address>"
+# [[send_email]]
+# name = "SEND_EMAIL"
+# destination_address = "<maker's verified address>"

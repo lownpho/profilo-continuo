@@ -1,5 +1,6 @@
 // npm test: order validation and the paid handler, against an in-memory R2.
 import assert from "node:assert/strict";
+console.warn = () => {}; // mail.js warns when MAIL is unset
 import { process as run, controlPoints, splineCurve, outlineFromCurve, SETTINGS } from "../website/geometry.js";
 import { validate, createOrder, markPaid, getOrder, slotsFull } from "./orders.js";
 
@@ -49,7 +50,7 @@ assert.deepEqual(check({ ...good, points: good.points.map((p) => ({ ...p, img: "
 const store = new Map();
 let n = 0;
 const env = { ORDERS: {
-  async get(k) { const v = store.get(k); return v && { etag: v.etag, json: async () => JSON.parse(v.body) }; },
+  async get(k) { const v = store.get(k); return v && { etag: v.etag, json: async () => JSON.parse(v.body), text: async () => v.body }; },
   async put(k, body, opt = {}) {
     if (opt.onlyIf && store.get(k)?.etag !== opt.onlyIf.etagMatches) return null;
     store.set(k, { body, etag: String(++n), meta: opt.customMetadata }); return {};
@@ -144,3 +145,21 @@ assert.equal(await accessOk(req(await sign(good_, "k2")), aEnv), false);
 const forged = (await sign(good_)).replace(/\.[^.]+\./, `.${b64(JSON.stringify({ ...good_, email: "x" }))}.`);
 assert.equal(await accessOk(req(forged), aEnv), false, "tampered claims");
 console.log("ok: admin");
+
+// paid email: exactly one per order, however often the paid handler runs; minimal content
+store.clear();
+const mEnv = { ...env, MAIL: "outbox", SITE_URL: "https://shop.example/" };
+const mo = await createOrder(mEnv, { ...ok, colour: "red" });
+const outboxKeys = () => [...store.keys()].filter((k) => k.startsWith("outbox/"));
+await markPaid(mEnv, mo.orderId, { ...pay, shipping: { name: "Secret Name", address: { line1: "Secret St", country: "DE" } }, customer: { email: "secret@example.com" } });
+await Promise.all([markPaid(mEnv, mo.orderId, pay), markPaid(mEnv, mo.orderId, pay)]);
+await markPaid(mEnv, mo.orderId, pay);
+assert.deepEqual(outboxKeys(), [`outbox/${mo.orderId}.eml`], "one email");
+const eml = store.get(outboxKeys()[0]).body;
+assert.ok(eml.includes(mo.orderId) && /Colour: Futurist red/.test(eml) && /Country: DE/.test(eml) && eml.includes("Admin: https://shop.example/admin\r\n"), eml);
+assert.ok(!/Secret|secret@|photo/i.test(eml), "no personal data");
+const ao = await adminRoutes["GET /admin/outbox"](new Request(`http://localhost/admin/outbox?order=${mo.orderId}`), mEnv);
+assert.equal(await ao.text(), eml);
+await markPaid(env, (await createOrder(env, ok)).orderId, pay); // MAIL unset: nothing sent, still paid
+assert.equal(outboxKeys().length, 1);
+console.log("ok: paid email");

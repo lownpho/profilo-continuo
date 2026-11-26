@@ -1,5 +1,6 @@
 // The maker's admin: GET /admin (paid orders, newest first, today's highlighted) and
-// GET /admin/stl?order=PC-... (the STL, built on demand from the stored outline).
+// GET /admin/stl?order=PC-... (the STL, built on demand from the stored outline) and
+// GET /admin/outbox (local dev: the emails mail.js stored).
 // Holds customer personal data, so every response is no-store and noindex, and it fails closed:
 //   localhost (npm run dev)  open
 //   anywhere else            only with a valid Cloudflare Access login: the Cf-Access-Jwt-Assertion
@@ -7,7 +8,8 @@
 //                            ACCESS_AUD (the Access application's audience tag). Unset: always refused.
 import { S } from "../website/strings.js";
 import { outlineToSTL } from "../website/geometry.js";
-import { getOrder, day } from "./orders.js";
+import { getOrder, day, ID } from "./orders.js";
+import { outboxKey } from "./mail.js";
 import { COUNTRIES, FILL, silhouette, esc, isLocal } from "./payment.js";
 
 const PRIVATE = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
@@ -63,7 +65,7 @@ function row(o, today) {
 </article>`;
 }
 
-async function page(request, env) {
+async function page(_request, env) {
   const today = day(Date.now()), orders = await paidOrders(env);
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
@@ -86,7 +88,21 @@ async function stl(request, env) {
     "content-type": "model/stl", "content-disposition": `attachment; filename="${got.order.orderId}.stl"`, ...PRIVATE } });
 }
 
+// Local dev only: the emails mail.js stored (MAIL=outbox). /admin/outbox lists them, ?order=PC-... serves one as .eml.
+async function outbox(request, env) {
+  const id = new URL(request.url).searchParams.get("order");
+  if (id === null) {
+    const { objects } = await env.ORDERS.list({ prefix: "outbox/" });
+    const li = objects.map(({ key }) => `<li><a href="/admin/outbox?order=${esc(key.slice(7, -4))}">${esc(key.slice(7))}</a></li>`);
+    return new Response(`<!doctype html><meta charset="utf-8"><title>Outbox</title><h1>Outbox</h1><ul>${li.join("") || "<li>empty</li>"}</ul>`,
+      { headers: { "content-type": "text/html; charset=utf-8", ...PRIVATE } });
+  }
+  const obj = ID.test(id) && (await env.ORDERS.get(outboxKey(id)));
+  return obj ? new Response(await obj.text(), { headers: { "content-type": "message/rfc822",
+    "content-disposition": `attachment; filename="${id}.eml"`, ...PRIVATE } }) : refuse();
+}
+
 const guard = (handler) => async (request, env) =>
   (isLocal(request) || (await accessOk(request, env)) ? handler(request, env) : refuse());
 
-export const adminRoutes = { "GET /admin": guard(page), "GET /admin/stl": guard(stl) };
+export const adminRoutes = { "GET /admin": guard(page), "GET /admin/stl": guard(stl), "GET /admin/outbox": guard(outbox) };

@@ -5,6 +5,7 @@
 // orders without reading each one.
 import { S } from "../website/strings.js";
 import { SETTINGS } from "../website/geometry.js";
+import { notifyPaid } from "./mail.js";
 
 export const MAX_BYTES = 100_000;
 const MAX_DOTS = 400, MAX_CURVE = 10_000, MAX_OUTLINE = 2_000;
@@ -95,7 +96,8 @@ export async function getOrder(env, id) {
 // number of times: only the first run changes the order (a conditional write, so two runs at
 // once can't both win). payment: {provider, ref, amountTotal, shippingCost (cents), currency,
 // customer: {email, name, phone}, shipping: {name, address: {line1, line2, city, postal_code, country}}}.
-// Returns {order, first} (first: this run marked it paid, so notify), or null for an unknown order.
+// The maker's email (mail.js) goes out from here, on the first run only, so every provider shares it.
+// Returns {order, first} (first: this run marked it paid), or null for an unknown order.
 export async function markPaid(env, id, payment) {
   const got = await getOrder(env, id);
   if (!got) return null;
@@ -103,5 +105,7 @@ export async function markPaid(env, id, payment) {
   if (order.status === "paid") return { order, first: false };
   Object.assign(order, { status: "paid", paidAt: new Date().toISOString(), payment });
   const ok = await env.ORDERS.put(key(id), JSON.stringify(order), { customMetadata: meta(order), onlyIf: { etagMatches: etag } });
-  return ok ? { order, first: true } : markPaid(env, id, payment); // another run got there first: re-read
+  if (!ok) return markPaid(env, id, payment); // another run got there first: re-read
+  await notifyPaid(env, order);
+  return { order, first: true };
 }
