@@ -1,7 +1,7 @@
 // npm test: order validation and the paid handler, against an in-memory R2.
 import assert from "node:assert/strict";
 import { process as run, controlPoints, splineCurve, outlineFromCurve, SETTINGS } from "../website/geometry.js";
-import { validate, createOrder, markPaid, getOrder } from "./orders.js";
+import { validate, createOrder, markPaid, getOrder, slotsFull } from "./orders.js";
 
 // a real order: a synthetic head (ellipse, nose, neck) through the same pipeline as the page
 const w = 400, h = 600, data = new Uint8ClampedArray(w * h * 4);
@@ -54,6 +54,11 @@ const env = { ORDERS: {
     if (opt.onlyIf && store.get(k)?.etag !== opt.onlyIf.etagMatches) return null;
     store.set(k, { body, etag: String(++n), meta: opt.customMetadata }); return {};
   },
+  async list({ prefix, cursor }) { // 2 per page, to exercise pagination
+    const all = [...store].filter(([k]) => k.startsWith(prefix)).map(([key, v]) => ({ key, customMetadata: v.meta }));
+    const i = Number(cursor || 0);
+    return { objects: all.slice(i, i + 2), truncated: i + 2 < all.length, cursor: String(i + 2) };
+  },
 } };
 
 const order = await createOrder(env, ok);
@@ -72,3 +77,24 @@ assert.equal(store.get(`orders/${order.orderId}.json`).meta.status, "paid");
 assert.equal(await markPaid(env, "PC-NOTTHERE", pay), null);
 assert.equal(await markPaid(env, "../../etc", pay), null);
 console.log("ok: validation and paid handler");
+
+// daily cap: paid today and pending inside 30 min count; abandoned pending and yesterday's don't
+const capEnv = (DAILY_CAP) => ({ DAILY_CAP, ORDERS: { list: async (o) => env.ORDERS.list(o) } });
+store.clear();
+const at = (iso) => Date.parse(iso), NOW = at("2026-06-10T12:00:00Z"); // 13:00 in Dublin (summer time)
+const put = (id, m) => store.set(`orders/${id}.json`, { meta: m });
+assert.equal(await slotsFull(capEnv("2"), NOW), false, "empty shop is open");
+put("a", { status: "paid", createdAt: "2026-06-10T09:00:00Z", paidAt: "2026-06-10T09:05:00Z" });
+put("b", { status: "pending", createdAt: "2026-06-10T11:40:00Z" }); // 20 min old: holds a slot
+assert.equal(await slotsFull(capEnv("2"), NOW), true, "paid + pending inside window = 2");
+assert.equal(await slotsFull(capEnv("3"), NOW), false);
+assert.equal(await slotsFull(capEnv("2"), NOW + 11 * 60_000), false, "pending frees its slot after 30 min");
+put("c", { status: "paid", createdAt: "2026-06-09T20:00:00Z", paidAt: "2026-06-09T20:05:00Z" }); // yesterday
+assert.equal(await slotsFull(capEnv("3"), NOW), false, "yesterday's paid order doesn't count");
+put("d", { status: "paid", createdAt: "2026-06-09T22:50:00Z", paidAt: "2026-06-09T23:10:00Z" }); // 00:10 Dublin: today
+assert.equal(await slotsFull(capEnv("3"), NOW), true, "the day is Dublin's, not UTC's");
+assert.equal(await slotsFull(capEnv("3"), at("2026-06-10T23:30:00Z")), false, "new day in Dublin (00:30 on the 11th): a (paid today, UTC) no longer counts");
+assert.equal(await slotsFull(capEnv(undefined), NOW), true, "default cap is 2");
+assert.equal(await slotsFull(capEnv("0"), NOW), true);
+assert.equal(await slotsFull(capEnv("abc"), NOW), true, "bad cap fails closed");
+console.log("ok: daily cap");

@@ -64,6 +64,28 @@ export async function createOrder(env, fields) {
   return order;
 }
 
+// Daily sales cap. "Today" is the calendar day in Ireland (Europe/Dublin), the shop's own clock.
+// Counted from R2 metadata: orders paid today, plus pending ones still inside the 30-minute
+// payment window (an abandoned checkout frees its slot after that). Same with fake or real payment.
+// DAILY_CAP: env var, default 2; an invalid value counts as full (fails closed).
+// ponytail: a race lets two simultaneous checkouts both pass (+1 at most); a D1 counter if it matters.
+export const PENDING_MS = 30 * 60_000;
+const day = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Europe/Dublin" });
+
+export async function slotsFull(env, now = Date.now()) {
+  const cap = env.DAILY_CAP === undefined ? 2 : Number(env.DAILY_CAP), today = day(now);
+  let n = 0, cursor;
+  do {
+    const page = await env.ORDERS.list({ prefix: "orders/", include: ["customMetadata"], cursor });
+    for (const { customMetadata: m } of page.objects) {
+      if (!m) continue;
+      if (m.status === "paid" ? m.paidAt && day(m.paidAt) === today : now - Date.parse(m.createdAt) < PENDING_MS) n++;
+    }
+    cursor = page.truncated ? page.cursor : null;
+  } while (cursor);
+  return !(n < cap);
+}
+
 export async function getOrder(env, id) {
   const obj = ID.test(id) && (await env.ORDERS.get(key(id)));
   return obj ? { order: await obj.json(), etag: obj.etag } : null;

@@ -5,16 +5,22 @@ import { S } from "./strings.js";
 import { SETTINGS } from "./geometry.js";
 
 const $ = (id) => document.getElementById(id);
+let full = false; // today's slots are gone: Checkout stays disabled
 let d = null; // the design being ordered: what edit.js's design() returned
 
 export function openOrder(design) {
   d = design;
+  full = false;
   $("done").textContent = "";
+  fetch("api/slots").then((r) => r.json()).then((j) => { // the API refuses anyway; this just says so up front
+    full = j.full;
+    if (full) { $("done").textContent = S.full; $("checkout").disabled = true; }
+  }).catch(console.error);
 }
 
 export const colour = () => document.querySelector('input[name="colour"]:checked').value; // an id from strings.js S.colours
 
-$("rights").onchange = (e) => { $("checkout").disabled = !e.target.checked; };
+$("rights").onchange = (e) => { $("checkout").disabled = full || !e.target.checked; };
 
 // What the API stores: the approved line and its outline, the colour, the rights timestamp.
 function orderBody() {
@@ -37,6 +43,7 @@ $("checkout").onclick = async () => {
   try {
     const res = await fetch("api/order", { method: "POST", headers: { "content-type": "application/json" }, body: orderBody() });
     const j = await res.json();
+    if (res.status === 409) { full = true; $("done").textContent = S.full; return; } // cap hit: Checkout stays disabled
     if (!res.ok) throw new Error(j.error);
     await saveDraft().catch(console.error); // without it, Cancel just starts over
     location.href = j.url;

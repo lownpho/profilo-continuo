@@ -49,6 +49,7 @@ export const S = {
   checkout: "Checkout",
   back: "Back to the line",
   toPayment: "Taking you to the payment page…",
+  full: "Today's slots are full, back tomorrow.",
   checkoutFailed: "We couldn't start the checkout. Please try again.",
   tooBig: "This head is too big for our printer. Bring the dots closer to your face.",
 
