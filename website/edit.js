@@ -2,6 +2,7 @@
 import { S } from "./strings.js";
 import { SETTINGS, process, controlPoints, splineCurve, outlineFromCurve } from "./geometry.js";
 import { build3D } from "./preview.js";
+import { track } from "./track.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -9,6 +10,7 @@ const $ = (id) => document.getElementById(id);
 let img = null;        // {width, height, data}: the downscaled photo the geometry runs on
 let photo = null;      // canvas holding the same pixels, drawn in the edit view
 let flip = false, undo = [];
+export let edits = 0; // dot and background edits on this photo, undone ones included (live binding for app.js)
 
 // ---------- load a photo ----------
 export async function loadPhoto(file) {
@@ -24,12 +26,16 @@ export async function loadPhoto(file) {
   ctx.drawImage(im, 0, 0, photo.width, photo.height);
   const d = ctx.getImageData(0, 0, photo.width, photo.height);
   img = { width: d.width, height: d.height, data: d.data };
-  flip = false; pick = null; grad = null; undo = []; auto = null;
+  flip = false; pick = null; grad = null; undo = []; auto = null; edits = 0;
   setMode(null);
 }
 
 // once the edit screen is visible (the canvas needs its size): the automatic line for the new photo
-export const startEditing = () => fresh();
+export function startEditing() {
+  fresh();
+  const w = auto ? auto.warnings : ["no_line"]; // the warnings the first automatic line shows, once per photo
+  if (w.length) track("line_warning", { warnings: w.join(",") });
+}
 
 // what the customer approved, for the order
 export const design = () => ({ photo, auto, flip, pick, points, cur });
@@ -42,6 +48,8 @@ export async function restore(file, saved) {
   fitTo(crop);
   update();
 }
+
+const pushUndo = (u) => { undo.push(u); edits++; };
 
 // ---------- edit ----------
 // auto = the automatic result (null when no head was found); points = the customer's control
@@ -216,7 +224,7 @@ function setMode(m) {
 }
 $("bg").onclick = () => setMode(mode === "bg" ? null : "bg");
 
-function setPick(p) { undo.push({ pick, points }); pick = p; fresh(true, true); }
+function setPick(p) { pushUndo({ pick, points }); pick = p; fresh(true, true); }
 
 function pickAt(cx, cy) { // median colour of a 7x7 patch under the tap
   const [x, y] = fromCanvas(cx, cy).map(Math.round), ch = [[], [], []];
@@ -298,14 +306,14 @@ photoEl.addEventListener("pointerup", (e) => {
   press = null;
   if (mode === "bg") return moved ? draw() : pickAt(ox, oy);
   if (!auto || (k < 0 && moved)) return draw();
-  if (k >= 0 && moved) { undo.push({ pick, points: before }); return update(); }
-  if (k > 0 && k < points.length - 1) { undo.push({ pick, points: before }); points.splice(k, 1); return update(); } // tap on a dot
+  if (k >= 0 && moved) { pushUndo({ pick, points: before }); return update(); }
+  if (k > 0 && k < points.length - 1) { pushUndo({ pick, points: before }); points.splice(k, 1); return update(); } // tap on a dot
   if (k >= 0) return draw();                                                                                    // ends stay
   // tap on the photo: a new dot on the line if the tap is on it, else where the finger was, snapped
   let best = 0, bd = Infinity;
   cur.curve.forEach((q, i) => { const [x, y] = toCanvas(q), d = Math.hypot(x - ox, y - oy); if (d < bd) { bd = d; best = i; } });
   const on = bd <= HIT, j = cur.seg[best] + 1, [x, y] = on ? cur.curve[best] : fromCanvas(ox, oy);
-  undo.push({ pick, points: before });
+  pushUndo({ pick, points: before });
   points.splice(j, 0, { x, y });
   if (!on) [points[j].x, points[j].y] = snap(j, x, y);
   update();

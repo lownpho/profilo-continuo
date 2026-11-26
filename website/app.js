@@ -1,9 +1,10 @@
 // The page: start -> edit -> order. Each screen has its module (edit.js, preview.js, order.js);
 // this file only fills in the text and moves between them. Geometry: geometry.js, text: strings.js.
 import { S } from "./strings.js";
-import { loadPhoto, startEditing, design, restore } from "./edit.js";
+import { loadPhoto, startEditing, design, restore, edits } from "./edit.js";
 import { setColour } from "./preview.js";
 import { openOrder, takeDraft } from "./order.js";
+import { track } from "./track.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,6 +40,7 @@ $("file").addEventListener("change", async (e) => {
   try {
     await loadPhoto(file);
     status("");
+    track("photo_picked");
     show("edit");
     startEditing();
   } catch (err) {
@@ -48,7 +50,11 @@ $("file").addEventListener("change", async (e) => {
 });
 
 for (const b of document.querySelectorAll("[data-change]")) b.onclick = () => { show("start"); $("file").click(); };
-$("next").onclick = () => { openOrder(design()); show("order"); };
+$("next").onclick = () => {
+  if (edits) track("line_edited", { count: edits }); // once, on leaving the edit screen (flip and reset are not counted)
+  openOrder(design());
+  show("order");
+};
 $("back").onclick = () => show("edit");
 
 // Cancel on the payment page lands on ?cancelled: back to the order screen with the same design

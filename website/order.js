@@ -3,6 +3,7 @@
 // outline later, with geometry.js outlineToSTL, so nothing is built here.
 import { S } from "./strings.js";
 import { SETTINGS } from "./geometry.js";
+import { track } from "./track.js";
 
 const $ = (id) => document.getElementById(id);
 let full = false; // today's slots are gone: Checkout stays disabled
@@ -11,15 +12,17 @@ let d = null; // the design being ordered: what edit.js's design() returned
 export function openOrder(design) {
   d = design;
   full = false;
+  track("order_viewed");
   $("done").textContent = "";
   fetch("api/slots").then((r) => r.json()).then((j) => { // the API refuses anyway; this just says so up front
     full = j.full;
-    if (full) { $("done").textContent = S.full; $("checkout").disabled = true; }
+    if (full) { $("done").textContent = S.full; $("checkout").disabled = true; track("checkout_full"); }
   }).catch(console.error);
 }
 
 export const colour = () => document.querySelector('input[name="colour"]:checked').value; // an id from strings.js S.colours
 
+$("colours").addEventListener("change", (e) => track("colour_picked", { colour: e.target.value }));
 $("rights").onchange = (e) => { $("checkout").disabled = full || !e.target.checked; };
 
 // What the API stores: the approved line and its outline, the colour, the rights timestamp.
@@ -40,10 +43,11 @@ $("checkout").onclick = async () => {
   const btn = $("checkout");
   btn.disabled = true;
   $("done").textContent = S.toPayment;
+  track("checkout_started");
   try {
     const res = await fetch("api/order", { method: "POST", headers: { "content-type": "application/json" }, body: orderBody() });
     const j = await res.json();
-    if (res.status === 409) { full = true; $("done").textContent = S.full; return; } // cap hit: Checkout stays disabled
+    if (res.status === 409) { full = true; $("done").textContent = S.full; track("checkout_full"); return; } // cap hit: Checkout stays disabled
     if (!res.ok) throw new Error(j.error);
     await saveDraft().catch(console.error); // without it, Cancel just starts over
     location.href = j.url;
