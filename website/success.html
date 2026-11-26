@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3eee3">
+<title>Thank you | Profilo Continuo</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><b><a href="./">Profilo Continuo</a></b><i></i></header>
+
+<main class="doc">
+<h1>Thank you.</h1>
+<p>Your order number is <b id="order"></b>. Keep it for any question about your head.</p>
+<p>We print it within 1 working day (Monday to Friday) and email you when it ships. Your receipt comes by email from Stripe.</p>
+<div class="stack"><a class="btn primary" href="./">Back to the start</a></div>
+</main>
+
+<footer><hr><p class="links"><a href="shipping.html">Shipping &amp; returns</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="legal.html">Legal notice</a></p></footer>
+<script>
+// the order number from the payment page's redirect; the saved design (order.js) is no longer needed
+document.getElementById("order").textContent = new URLSearchParams(location.search).get("order") || "";
+globalThis.caches?.delete("draft").catch(() => {});
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 # Copy to .dev.vars (git-ignored); Wrangler loads it as Worker env vars/secrets for `npm run dev`.
 # Test-mode values only.
+# Payment provider: fake = local stand-in for Stripe Checkout (localhost only). Unset: checkout refuses.
+PAYMENT=fake
 STRIPE_SECRET_KEY=sk_test_xxx
 STRIPE_WEBHOOK_SECRET=whsec_xxx
 DAILY_CAP=5

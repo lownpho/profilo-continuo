@@ -1,8 +1,10 @@
 {
   "name": "profili-continui",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 8788 --persist-to .wrangler/state"
+    "dev": "wrangler dev --port 8788 --persist-to .wrangler/state",
+    "test": "node worker/check.js"
   },
   "devDependencies": {
     "wrangler": "^4"

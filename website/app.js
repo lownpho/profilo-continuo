@@ -1,9 +1,9 @@
 // The page: start -> edit -> order. Each screen has its module (edit.js, preview.js, order.js);
 // this file only fills in the text and moves between them. Geometry: geometry.js, text: strings.js.
 import { S } from "./strings.js";
-import { loadPhoto, startEditing, design } from "./edit.js";
+import { loadPhoto, startEditing, design, restore } from "./edit.js";
 import { setColour } from "./preview.js";
-import { openOrder } from "./order.js";
+import { openOrder, takeDraft } from "./order.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -50,3 +50,20 @@ $("file").addEventListener("change", async (e) => {
 for (const b of document.querySelectorAll("[data-change]")) b.onclick = () => { show("start"); $("file").click(); };
 $("next").onclick = () => { openOrder(design()); show("order"); };
 $("back").onclick = () => show("edit");
+
+// Cancel on the payment page lands on ?cancelled: back to the order screen with the same design
+takeDraft().then(async (draft) => {
+  if (!draft || !new URLSearchParams(location.search).has("cancelled")) return;
+  history.replaceState(null, "", location.pathname);
+  try {
+    show("edit");
+    await restore(draft.photo, draft);
+    const tick = (el) => { if (el) { el.checked = true; el.dispatchEvent(new Event("change", { bubbles: true })); } };
+    tick(document.querySelector(`input[name="colour"][value="${draft.colour}"]`));
+    tick($("rights")); // they confirmed it before paying
+    $("next").onclick();
+  } catch (err) {
+    console.error(err);
+    show("start");
+  }
+});

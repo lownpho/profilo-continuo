@@ -1,5 +1,5 @@
 // All customer-facing text. Translating the site = translating this object.
-const PRICE = "€ 89"; // the one place the price is set
+export const PRICE = 89; // EUR per head: the one place the price is set (the Worker charges it too)
 export const S = {
   title: "Profilo Continuo",
   heroTitle: "Your head, revolved.",
@@ -40,7 +40,7 @@ export const S = {
   warnAdvice: "Tap Background, then the wall beside your face (tap again for any other colour behind you). Or retake it side-on against a plain wall or a bright window, phone at head height.",
 
   orderTitle: "Your sculpture.",
-  price: PRICE,
+  price: `€ ${PRICE}`,
   priceNote: "150 mm of head on a flared base. Printed to order.",
   rights: "The photo is of me, or I have the permission of the person shown. If they're under 18, I'm their parent or guardian. It isn't a public figure.",
   colourTitle: "Colour",
@@ -48,7 +48,9 @@ export const S = {
   marbleNote: "Real marble filament is random: every head is unique.",
   checkout: "Checkout",
   back: "Back to the line",
-  done: (id) => `Order ${id} downloaded. In the real shop, this is where you would pay.`,
+  toPayment: "Taking you to the payment page…",
+  checkoutFailed: "We couldn't start the checkout. Please try again.",
+  tooBig: "This head is too big for our printer. Bring the dots closer to your face.",
 
   howTitle: "How it works",
   how: [

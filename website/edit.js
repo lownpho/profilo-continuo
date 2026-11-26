@@ -34,6 +34,15 @@ export const startEditing = () => fresh();
 // what the customer approved, for the order
 export const design = () => ({ photo, auto, flip, pick, points, cur });
 
+// back from a cancelled payment (app.js): a saved photo with its flip, background pick and dots
+export async function restore(file, saved) {
+  await loadPhoto(file);
+  ({ flip, pick, points } = saved);
+  solve(false);
+  fitTo(crop);
+  update();
+}
+
 // ---------- edit ----------
 // auto = the automatic result (null when no head was found); points = the customer's control
 // dots, fitted so the curve through them is the automatic line; cur = that curve and its outline

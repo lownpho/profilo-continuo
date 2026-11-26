@@ -1,6 +1,8 @@
-// The order page: rights checkbox and checkout. Prototype checkout downloads the bundle.
+// The order page: rights checkbox and checkout. Checkout sends the design (never the photo) to
+// POST /api/order and goes to the payment page it returns. The STL is built from the stored
+// outline later, with geometry.js outlineToSTL, so nothing is built here.
 import { S } from "./strings.js";
-import { SETTINGS, outlineToSTL } from "./geometry.js";
+import { SETTINGS } from "./geometry.js";
 
 const $ = (id) => document.getElementById(id);
 let d = null; // the design being ordered: what edit.js's design() returned
@@ -14,39 +16,54 @@ export const colour = () => document.querySelector('input[name="colour"]:checked
 
 $("rights").onchange = (e) => { $("checkout").disabled = !e.target.checked; };
 
-function orderId() {
-  const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(8));
-  return "PC-" + Array.from(r, (v) => a[v % a.length]).join("");
-}
-
-function download(name, data, type) {
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([data], { type })), download: name });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-}
-
-$("checkout").onclick = () => {
-  if (!$("rights").checked) return;
-  const { photo, auto, flip, pick, points, cur } = d;
-  const id = orderId();
-  const order = {
-    orderId: id,
+// What the API stores: the approved line and its outline, the colour, the rights timestamp.
+function orderBody() {
+  const { points, cur } = d, r1 = (v) => Math.round(v * 10) / 10;
+  return JSON.stringify({
     colour: colour(),
-    date: new Date().toISOString(),
-    photo: photo.toDataURL("image/png"),          // lossless: re-running the pipeline gives the same line
-    orientation: { mirrored: auto.mirrored, flippedByCustomer: flip },
-    front: { top: auto.top, x: auto.front },       // raw front curve, image px, one x per row from `top`
-    landmarks: { nose: auto.top + auto.nose, neck: auto.top + auto.neck },
-    axisX: auto.axisX,                             // the axis, image px
-    autoCurve: auto.curve,                         // automatic line incl. crown, image px, neck -> top
-    pick,                                          // background colours the customer tapped, or null
-    points,                                        // the customer's dots {x, y}, image px, neck -> top
-    curve: cur.curve,                              // the curve through the dots: the line the customer approved
+    points: points.map(({ x, y }) => ({ x, y })),       // the customer's dots, image px, neck -> top
+    curve: cur.curve.map(([x, y]) => [r1(x), r1(y)]),   // the line through them, to 0.1 px (size cap)
+    outline: cur.outline,                               // [radius, height] mm, bottom -> crown: revolve = STL, kept exact
     settings: SETTINGS,
-    outline: cur.outline,                          // [radius, height] mm, bottom -> crown: revolve = STL
-    rightsConfirmed: true,
-  };
-  download(`${id}.json`, JSON.stringify(order), "application/json");
-  download(`${id}.stl`, outlineToSTL(cur.outline), "model/stl");
-  $("done").textContent = S.done(id);
+    rightsConfirmedAt: new Date().toISOString(),
+  });
+}
+
+$("checkout").onclick = async () => {
+  if (!$("rights").checked) return;
+  const btn = $("checkout");
+  btn.disabled = true;
+  $("done").textContent = S.toPayment;
+  try {
+    const res = await fetch("api/order", { method: "POST", headers: { "content-type": "application/json" }, body: orderBody() });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error);
+    await saveDraft().catch(console.error); // without it, Cancel just starts over
+    location.href = j.url;
+  } catch (err) {
+    console.error(err);
+    $("done").textContent = err.message === "too_big" ? S.tooBig : S.checkoutFailed;
+    btn.disabled = false;
+  }
 };
+
+// ---------- the draft: Cancel on the payment page comes back to the same design ----------
+// The photo and dots stay in this browser's Cache Storage, never sent anywhere. Read and
+// deleted on the next page load, and deleted by the success page.
+// ponytail: an abandoned payment tab leaves the draft on the device until the next visit.
+const DRAFT = "draft";
+
+async function saveDraft() {
+  const { photo, flip, pick, points } = d;
+  const png = await new Promise((r) => photo.toBlob(r)); // lossless: the same pixels give the same line
+  const c = await caches.open(DRAFT);
+  await c.put("draft-photo", new Response(png));
+  await c.put("draft-state", new Response(JSON.stringify({ flip, pick, points, colour: colour() })));
+}
+
+export async function takeDraft() { // {photo: Blob, flip, pick, points, colour} or null; deletes it
+  try {
+    const c = await caches.open(DRAFT), [p, s] = await Promise.all([c.match("draft-photo"), c.match("draft-state")]);
+    return p && s ? { photo: await p.blob(), ...(await s.json()) } : null;
+  } catch { return null; } finally { globalThis.caches?.delete(DRAFT).catch(() => {}); }
+}
