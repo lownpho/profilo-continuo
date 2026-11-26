@@ -1,13 +1,20 @@
 // The 3D preview: the outline revolved, turned by dragging.
 import * as THREE from "./vendor/three@0.170.0/three.module.min.js";
 import { SETTINGS } from "./geometry.js";
+import { S } from "./strings.js";
 
 const $ = (id) => document.getElementById(id);
 
 // ---------- 3D preview: matte black, one hard side light, shadow on the paper ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $("three"), antialias: true, alpha: true });
-renderer.shadowMap.enabled = true;
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+let renderer = null; // stays null where WebGL is unavailable: the stage then explains, the rest of the page works
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: $("three"), antialias: true, alpha: true });
+  renderer.shadowMap.enabled = true;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+} catch (err) {
+  console.warn(err);
+  $("stage").replaceChildren(Object.assign(document.createElement("p"), { textContent: S.noWebgl }));
+}
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(28, 1, 10, 3000);
 const sun = new THREE.DirectionalLight(0xffffff, 3.4);
@@ -24,6 +31,7 @@ const material = new THREE.MeshStandardMaterial({ color: 0x151410, roughness: 0.
 let sculpture = null;
 
 export function build3D(outline) { // the same outline that becomes the STL
+  if (!renderer) return;
   if (sculpture) { scene.remove(sculpture); sculpture.geometry.dispose(); }
   sculpture = new THREE.Mesh(new THREE.LatheGeometry(outline.map(([r, z]) => new THREE.Vector2(r, z)), SETTINGS.SECTIONS), material);
   sculpture.castShadow = true;
@@ -36,7 +44,7 @@ let azimuth = 0.6, tilt = 0.05, drag = null, last = performance.now();
 const stage = $("stage");
 new ResizeObserver(() => {
   const { clientWidth: w, clientHeight: h } = stage;
-  if (!w) return;
+  if (!w || !renderer) return;
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }).observe(stage);
@@ -49,7 +57,7 @@ stage.addEventListener("pointermove", (e) => {
 });
 for (const t of ["pointerup", "pointercancel"]) stage.addEventListener(t, () => { drag = null; });
 
-renderer.setAnimationLoop((now) => {
+renderer?.setAnimationLoop((now) => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (stage.hidden || !sculpture) return;

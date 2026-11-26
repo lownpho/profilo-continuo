@@ -26,6 +26,7 @@ export const S = {
   reset: "Reset",
   flip: "Flip",
   previewHint: "Drag to turn and tilt.",
+  noWebgl: "This browser can't show the 3D preview. The red line you approved is still what gets printed. To see it in 3D, open this page in another browser or on another device.",
   next: "Looks like me",
   changePhoto: "Change photo",
   warnTitle: "This photo looks unreliable.",

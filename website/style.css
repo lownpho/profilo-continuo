@@ -96,3 +96,5 @@ header a, footer a { color: inherit; }
 .doc a { color: var(--red); }
 mark { background: var(--warn); color: var(--ink); padding: 0 .15em; } /* [PLACEHOLDER]: grep for "<mark>" */
 footer .links { margin: 0; }
+.stage p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 1.2rem; text-align: center; font-weight: 600; background: var(--paper); }
+.doc a.btn { color: var(--paper); text-decoration: none; }
