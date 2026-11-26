@@ -2,10 +2,10 @@ name = "profili-continui"
 main = "worker/index.js"
 compatibility_date = "2025-01-01"
 
-# Static site; the Worker only sees /api/* (everything else is served from website/).
+# Static site; the Worker only sees /api/* and /admin* (everything else is served from website/).
 [assets]
 directory = "./website"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/admin", "/admin/*"]
 not_found_handling = "404-page" # unknown URLs serve website/404.html
 
 # Order files. Locally emulated and persisted in .wrangler/state (outside website/).

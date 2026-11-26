@@ -70,7 +70,7 @@ export async function createOrder(env, fields) {
 // DAILY_CAP: env var, default 2; an invalid value counts as full (fails closed).
 // ponytail: a race lets two simultaneous checkouts both pass (+1 at most); a D1 counter if it matters.
 export const PENDING_MS = 30 * 60_000;
-const day = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Europe/Dublin" });
+export const day = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Europe/Dublin" });
 
 export async function slotsFull(env, now = Date.now()) {
   const cap = env.DAILY_CAP === undefined ? 2 : Number(env.DAILY_CAP), today = day(now);

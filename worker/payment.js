@@ -17,8 +17,10 @@ export const shippingFor = (country) => (country === "IE" ? SHIPPING.IE : SHIPPI
 export const successUrl = (origin, id) => `${origin}/success.html?order=${id}`;
 export const cancelUrl = (origin) => `${origin}/?cancelled`;
 
+// local dev (npm run dev). Production hosts are the real domain: Cloudflare routes by Host, so never localhost.
+export const isLocal = (request) => ["localhost", "127.0.0.1"].includes(new URL(request.url).hostname);
 // the fake never exists outside local dev, even if PAYMENT=fake leaks into production
-const isFake = (request, env) => env.PAYMENT === "fake" && ["localhost", "127.0.0.1"].includes(new URL(request.url).hostname);
+const isFake = (request, env) => env.PAYMENT === "fake" && isLocal(request);
 
 // Where the browser goes to pay for a stored, pending order. null: no payment provider configured.
 export async function checkoutUrl(order, request, env) {
@@ -28,11 +30,11 @@ export async function checkoutUrl(order, request, env) {
 }
 
 const notFound = () => new Response("Not found", { status: 404 });
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const eur = (cents) => `€ ${(cents / 100).toFixed(2).replace(".00", "")}`;
-const FILL = { black: "#262626", white: "#f4f2ec", marble: "#d9d6cf", red: "#d7261e" };
+export const FILL = { black: "#262626", white: "#f4f2ec", marble: "#d9d6cf", red: "#d7261e" };
 
-function silhouette({ outline, colour }) { // the outline mirrored about the axis: the head seen from the side
+export function silhouette({ outline, colour }) { // the outline mirrored about the axis: the head seen from the side
   const zMax = Math.max(...outline.map(([, z]) => z)), rMax = Math.max(...outline.map(([r]) => r));
   const pt = ([r, z]) => `${r.toFixed(1)},${(zMax - z).toFixed(1)}`;
   const d = [...outline, ...outline.slice().reverse().map(([r, z]) => [-r, z])].map(pt).join(" ");

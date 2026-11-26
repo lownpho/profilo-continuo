@@ -98,3 +98,49 @@ assert.equal(await slotsFull(capEnv(undefined), NOW), true, "default cap is 2");
 assert.equal(await slotsFull(capEnv("0"), NOW), true);
 assert.equal(await slotsFull(capEnv("abc"), NOW), true, "bad cap fails closed");
 console.log("ok: daily cap");
+
+// admin: paid orders only, newest first; STL = outlineToSTL(stored outline); refused off localhost
+const { adminRoutes, paidOrders, accessOk } = await import("./admin.js");
+const { outlineToSTL } = await import("../website/geometry.js");
+store.clear();
+const o1 = await createOrder(env, ok), o2 = await createOrder(env, ok);
+await createOrder(env, ok); // stays pending: hidden
+await markPaid(env, o1.orderId, { ...pay, shipping: { name: "A", address: { country: "IE" } } });
+await new Promise((r) => setTimeout(r, 5));
+await markPaid(env, o2.orderId, { ...pay, shipping: { name: "B <i>", address: { country: "DE" } } });
+assert.deepEqual((await paidOrders(env)).map((o) => o.orderId), [o2.orderId, o1.orderId]);
+const get = (path, host = "localhost", headers = {}) => adminRoutes[`GET ${path.split("?")[0]}`](new Request(`http://${host}${path}`, { headers }), env);
+const pg = await get("/admin");
+assert.equal(pg.headers.get("cache-control"), "no-store");
+const html = await pg.text();
+assert.ok(html.includes(o1.orderId) && html.includes("B &#60;i&#62;") && !html.includes("B <i>"), "listed, escaped");
+const file = new Uint8Array(await (await get(`/admin/stl?order=${o1.orderId}`)).arrayBuffer());
+assert.deepEqual(file, new Uint8Array(outlineToSTL(ok.outline)), "STL from the stored outline");
+for (const host of ["profilicontinui.example", "localhost.evil.example"]) {
+  for (const path of ["/admin", `/admin/stl?order=${o1.orderId}`]) {
+    const r = await get(path, host, { "cf-access-jwt-assertion": "x.y.z" });
+    assert.equal(r.status, 404, `${host}${path} refused`);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+  }
+}
+// Cloudflare Access login: a JWT signed with our own key, served as the team's certs
+const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+const jwk = { ...(await crypto.subtle.exportKey("jwk", kp.publicKey)), kid: "k1" };
+const b64 = (b) => Buffer.from(b).toString("base64url");
+const sign = async (claims, kid = "k1") => {
+  const hp = `${b64(JSON.stringify({ alg: "RS256", kid }))}.${b64(JSON.stringify(claims))}`;
+  return `${hp}.${b64(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", kp.privateKey, new TextEncoder().encode(hp)))}`;
+};
+globalThis.fetch = async (url) => { assert.equal(url, "https://team.cloudflareaccess.com/cdn-cgi/access/certs"); return Response.json({ keys: [jwk] }); };
+const aEnv = { ACCESS_TEAM: "team", ACCESS_AUD: "aud1" }, good_ = { iss: "https://team.cloudflareaccess.com", aud: ["aud1"], exp: Date.now() / 1000 + 60 };
+const req = (jwt) => new Request("https://shop.example/admin", { headers: jwt ? { "cf-access-jwt-assertion": jwt } : {} });
+assert.equal(await accessOk(req(await sign(good_)), aEnv), true);
+assert.equal(await accessOk(req(await sign(good_)), {}), false, "Access not configured: refused");
+assert.equal(await accessOk(req(), aEnv), false);
+assert.equal(await accessOk(req(await sign({ ...good_, aud: ["other"] })), aEnv), false);
+assert.equal(await accessOk(req(await sign({ ...good_, iss: "https://evil.cloudflareaccess.com" })), aEnv), false);
+assert.equal(await accessOk(req(await sign({ ...good_, exp: Date.now() / 1000 - 1 })), aEnv), false);
+assert.equal(await accessOk(req(await sign(good_, "k2")), aEnv), false);
+const forged = (await sign(good_)).replace(/\.[^.]+\./, `.${b64(JSON.stringify({ ...good_, email: "x" }))}.`);
+assert.equal(await accessOk(req(forged), aEnv), false, "tampered claims");
+console.log("ok: admin");

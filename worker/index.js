@@ -1,8 +1,10 @@
-// API Worker. Add a route = add an entry to `routes`, keyed "METHOD /api/path".
+// API Worker. Add a route = add an entry to `routes`, keyed "METHOD /path" (/api/* and /admin*,
+// the paths wrangler.toml sends to the Worker).
 // Bindings: env.ORDERS (R2 bucket). Local secrets/config: .dev.vars (see .dev.vars.example).
 // Orders: orders.js (validation, storage, the paid handler). Payment provider: payment.js.
 import { MAX_BYTES, validate, createOrder, slotsFull } from "./orders.js";
 import { checkoutUrl, paymentRoutes } from "./payment.js";
+import { adminRoutes } from "./admin.js";
 
 // Checkout: validate -> store as pending -> the payment page's URL (the browser goes there).
 async function startCheckout(request, env) {
@@ -21,6 +23,7 @@ const routes = {
   "GET /api/slots": async (request, env) => Response.json({ full: await slotsFull(env) }),
   "POST /api/order": startCheckout,
   ...paymentRoutes,
+  ...adminRoutes,
 };
 
 export default {
