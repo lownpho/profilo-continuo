@@ -1,0 +1,5 @@
+# Copy to .dev.vars (git-ignored); Wrangler loads it as Worker env vars/secrets for `npm run dev`.
+# Test-mode values only.
+STRIPE_SECRET_KEY=sk_test_xxx
+STRIPE_WEBHOOK_SECRET=whsec_xxx
+DAILY_CAP=5

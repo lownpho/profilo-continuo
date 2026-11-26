@@ -1,0 +1,13 @@
+name = "profili-continui"
+main = "worker/index.js"
+compatibility_date = "2025-01-01"
+
+# Static site; the Worker only sees /api/* (everything else is served from website/).
+[assets]
+directory = "./website"
+run_worker_first = ["/api/*"]
+
+# Order files. Locally emulated and persisted in .wrangler/state (outside website/).
+[[r2_buckets]]
+binding = "ORDERS"
+bucket_name = "profili-continui-orders"

@@ -1,0 +1,10 @@
+{
+  "name": "profili-continui",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev --port 8788 --persist-to .wrangler/state"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
