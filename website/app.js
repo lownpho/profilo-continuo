@@ -7,7 +7,10 @@ import { openOrder } from "./order.js";
 const $ = (id) => document.getElementById(id);
 
 for (const el of document.querySelectorAll("[data-s]")) el.textContent = el.dataset.s.split(".").reduce((o, k) => o[k], S);
-$("manifesto").append(...S.manifesto.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+const h = (tag, text, ...kids) => { const e = document.createElement(tag); e.textContent = text; e.append(...kids); return e; };
+$("how").append(...S.how.map((t) => h("li", t)));
+$("prints").append(...S.prints.map((t) => h("figure", "", h("div", S.printsPlaceholder), h("figcaption", t))));
+$("faq").append(...S.faq.map(([q, a]) => h("details", "", h("summary", q), h("p", a))));
 
 function show(name) { // the 3D stage moves between the edit and order screens
   for (const s of ["start", "edit", "order"]) $(s).hidden = s !== name;

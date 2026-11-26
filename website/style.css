@@ -74,8 +74,16 @@ label.check i { width: 2.75rem; height: 2.75rem; border: 3px solid var(--ink); b
 label.check input:checked + i { background: var(--ink); }
 label.check input:checked + i::after { content: ""; width: 1rem; height: 1rem; border-radius: 50%; background: var(--red); }
 
-.manifesto ol { list-style: none; padding: 0; margin: 0; counter-reset: m; }
-.manifesto li { counter-increment: m; display: grid; grid-template-columns: 3.2rem 1fr; gap: .6rem; padding: .55rem 0; border-bottom: 2px solid var(--ink); }
-.manifesto li::before { content: counter(m, upper-roman) "."; font: 900 1.7rem/1 var(--head); color: var(--red); }
-.manifesto li:last-child { font-weight: 700; }
+.how ol { list-style: none; padding: 0; margin: 0; counter-reset: m; }
+.how li { counter-increment: m; display: grid; grid-template-columns: 3.2rem 1fr; gap: .6rem; padding: .55rem 0; border-bottom: 2px solid var(--ink); }
+.how li::before { content: counter(m, decimal) "."; font: 900 1.7rem/1 var(--head); color: var(--red); }
+.how li:last-child { font-weight: 700; }
+.prints { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.prints figure { margin: 0; }
+.prints div { aspect-ratio: 1; display: grid; place-items: center; text-align: center; padding: .5rem; /* PLACEHOLDER until real photos */
+  border: 3px dashed var(--ink); background: #e7e1d4; font: 900 1.2rem/1 var(--head); text-transform: uppercase; }
+.prints figcaption { font-weight: 700; margin-top: .3rem; }
+.faq details { border-bottom: 2px solid var(--ink); padding: .6rem 0; }
+.faq summary { font: 900 1.35rem/1.1 var(--head); text-transform: uppercase; cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+.faq p { margin: .3rem 0 .4rem; }
 footer { margin-top: 1.6rem; font-size: .85rem; }

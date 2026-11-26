@@ -1,4 +1,5 @@
 // All customer-facing text. Translating the site = translating this object.
+const PRICE = "€ 89"; // the one place the price is set
 export const S = {
   title: "Profilo Continuo",
   heroTitle: "Your head, revolved.",
@@ -38,22 +39,33 @@ export const S = {
   warnAdvice: "Tap Background, then the wall beside your face (tap again for any other colour behind you). Or retake it side-on against a plain wall or a bright window, phone at head height.",
 
   orderTitle: "Your sculpture.",
-  price: "€ 89",
-  priceNote: "150 mm of head on a flared base. Matte black. Printed to order.",
+  price: PRICE,
+  priceNote: "150 mm of head on a flared base. Printed to order.",
   rights: "[Placeholder, final wording to come] I confirm the photo is of me, or that I have the permission of the person shown to use it for this sculpture.",
   checkout: "Checkout",
   back: "Back to the line",
   done: (id) => `Order ${id} downloaded. In the real shop, this is where you would pay.`,
 
-  manifestoTitle: "The Manifesto of the Continuous Profile",
-  manifesto: [
-    "We reject the portrait that only looks one way.",
-    "A profile is a line. A line turned once around an axis becomes an object.",
-    "The object has no back. It faces everyone at once, as you always wanted.",
-    "Eyes, ears and opinions are not shown. Only the silhouette survives.",
-    "Velocity: the photo takes a second. The machine takes care of the rest.",
-    "Every head is printed to order, in matte black, 150 mm tall.",
-    "Flared base included. Structurally necessary.",
+  howTitle: "How it works",
+  how: [
+    "Take one side photo. It never leaves your phone.",
+    "Check the red line. Drag the dots if it misses.",
+    "Pick a colour and turn your head in 3D. That is exactly what gets printed.",
+    "Pay. We print it within 1 working day.",
+    "Delivered in 1–2 days in Ireland, 2–5 days in the EU.",
+  ],
+  printsTitle: "Printed heads",
+  prints: ["Matte black", "Matte white", "Marble", "Futurist red"],
+  printsPlaceholder: "Photo to come",
+  faqTitle: "Questions",
+  faq: [
+    ["How big is it?", "150 mm of head on a flared base. The base is structurally necessary."],
+    ["What is it made of?", "PLA, printed layer by layer on our own machine."],
+    ["Which colours?", "Matte black, matte white, marble and Futurist red. Same price for all. Marble filament is random: every marble head is unique."],
+    ["How do I care for it?", "Dust it with a dry cloth. Keep it indoors, away from radiators and a sunny windowsill: PLA softens in the heat."],
+    ["Who can be printed?", "You, or someone who gave you permission (a parent or guardian for under 18s). We do not print public figures, historical or hate figures, characters, masks or logos, or anything that is not a human head. If we refuse an order you get a full refund."],
+    ["Where do you ship, and how fast?", "Ireland and the rest of the EU. Not the UK or beyond. Printed within 1 working day, then 1–2 working days in Ireland and 2–5 in the EU. Shipping is added at checkout."],
+    ["Can I return it?", "No. Every head is made to your outline, so personalised goods have no 14-day return. If it arrives damaged or the print is faulty, tell us within 7 days with a photo and we reprint it."],
   ],
   credit: "After Futurism and Renato Bertelli's 1933 Profilo continuo.",
 };
