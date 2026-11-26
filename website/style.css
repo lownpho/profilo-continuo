@@ -87,3 +87,12 @@ label.check input:checked + i::after { content: ""; width: 1rem; height: 1rem; b
 .faq summary { font: 900 1.35rem/1.1 var(--head); text-transform: uppercase; cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
 .faq p { margin: .3rem 0 .4rem; }
 footer { margin-top: 1.6rem; font-size: .85rem; }
+
+/* legal and info pages */
+header a, footer a { color: inherit; }
+.doc h1 { font-size: clamp(2.3rem, 12vw, 3.6rem); }
+.doc h2 { font: 900 1.5rem/1 var(--head); transform: none; margin: 1.6rem 0 .6rem; }
+.doc ul { padding-left: 1.2rem; margin: 0 0 1rem; }
+.doc a { color: var(--red); }
+mark { background: var(--warn); color: var(--ink); padding: 0 .15em; } /* [PLACEHOLDER]: grep for "<mark>" */
+footer .links { margin: 0; }

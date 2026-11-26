@@ -41,7 +41,7 @@ export const S = {
   orderTitle: "Your sculpture.",
   price: PRICE,
   priceNote: "150 mm of head on a flared base. Printed to order.",
-  rights: "[Placeholder, final wording to come] I confirm the photo is of me, or that I have the permission of the person shown to use it for this sculpture.",
+  rights: "The photo is of me, or I have the permission of the person shown. If they're under 18, I'm their parent or guardian. It isn't a public figure.",
   checkout: "Checkout",
   back: "Back to the line",
   done: (id) => `Order ${id} downloaded. In the real shop, this is where you would pay.`,
