@@ -49,7 +49,7 @@ function fakePage(order, request) {
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Fake checkout</title>
 <style>body{font:16px system-ui;max-width:420px;margin:1.5em auto;padding:0 16px;background:#fff;color:#222}
 .banner{background:#fe6;padding:.5em;font-weight:bold}label{display:block;margin:.5em 0}input,select{display:block;width:100%;padding:.4em;font:inherit;box-sizing:border-box}
-table{width:100%;margin:1em 0}td:last-child{text-align:right}button,a.b{font:inherit;padding:.6em 1.2em;margin-right:.5em}</style></head><body>
+table{width:100%;margin:1em 0}td,th{text-align:left}td:last-child,th:last-child{text-align:right}button,a.b{font:inherit;padding:.6em 1.2em;margin-right:.5em}</style></head><body>
 <p class="banner">FAKE CHECKOUT: local development only. No money moves.</p>
 <p>${silhouette(order)}</p>
 <p>Profilo Continuo head, ${esc(name)}<br><small>Order ${order.orderId}</small></p>

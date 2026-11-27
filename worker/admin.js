@@ -94,7 +94,8 @@ async function outbox(request, env) {
   if (id === null) {
     const { objects } = await env.ORDERS.list({ prefix: "outbox/" });
     const li = objects.map(({ key }) => `<li><a href="/admin/outbox?order=${esc(key.slice(7, -4))}">${esc(key.slice(7))}</a></li>`);
-    return new Response(`<!doctype html><meta charset="utf-8"><title>Outbox</title><h1>Outbox</h1><ul>${li.join("") || "<li>empty</li>"}</ul>`,
+    return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Outbox</title>
+<style>body{font:16px system-ui;max-width:760px;margin:1.5em auto;padding:0 16px;background:#fff;color:#222}li{margin:.5em 0;overflow-wrap:anywhere}</style><h1>Outbox</h1><ul>${li.join("") || "<li>empty</li>"}</ul>`,
       { headers: { "content-type": "text/html; charset=utf-8", ...PRIVATE } });
   }
   const obj = ID.test(id) && (await env.ORDERS.get(outboxKey(id)));

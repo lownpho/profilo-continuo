@@ -67,7 +67,7 @@ hr { border: 0; border-top: var(--rule); margin: 1.6rem 0; }
 .stage small { position: absolute; right: .5rem; bottom: .3rem; font-size: .8rem; }
 
 .price { display: flex; align-items: baseline; gap: 1rem; margin: 1rem 0; }
-.price b { font: 900 3.4rem/1 var(--head); color: var(--red); }
+.price b { white-space: nowrap; font: 900 3.4rem/1 var(--head); color: var(--red); }
 .colours { border: 0; padding: 0; margin: 1rem 0; }
 .colours legend { font: 900 1.7rem/1 var(--head); text-transform: uppercase; margin-bottom: .6rem; }
 .colours #colours { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
