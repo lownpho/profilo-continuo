@@ -24,7 +24,7 @@
   <section id="start">
     <h1 data-s="heroTitle"></h1>
     <div class="hero">
-      <p data-s="heroText"></p>
+      <div><p class="lead" data-s="heroLead"></p><p><span data-s="heroText"></span> <b data-s="heroEnd"></b></p></div>
       <svg viewBox="-60 -4 120 168" aria-hidden="true">
         <g id="half" fill="#17150f">
           <path d="M0 0C24 0 39 11 41 29L42 46C44 51 41 54 40 57L50 72C51 75 48 77 44 77L44 80C47 82 47 85 44 86C47 88 46 92 43 93C40 95 41 98 44 102C45 107 39 110 29 111L28 126C28 136 31 142 43 152L46 160L0 160Z"/>
@@ -32,72 +32,48 @@
         <use href="#half" transform="scale(-1 1)"/>
       </svg>
     </div>
-    <hr>
-    <section class="how">
-      <h2 data-s="howTitle"></h2>
-      <ol id="how"></ol>
-    </section>
-    <hr>
+    <label class="btn primary pick" for="file"><span data-s="pick"></span></label>
+    <input id="file" type="file" accept="image/*" hidden>
+    <p class="fine private" data-s="private"></p>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
     <h3 data-s="guideTitle"></h3>
     <ol class="guide">
       <li><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#17150f" d="M14 6C26 4 34 10 34 20L39 27L35 29L35 35L28 36L28 44L12 44L14 34C8 30 6 24 6 18C6 12 9 7 14 6Z"/><path stroke="#d7261e" stroke-width="3" d="M40 12L46 12M40 18L47 18M41 24L46 24"/></svg><span data-s="guide.0"></span></li>
       <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" fill="none" stroke="#17150f" stroke-width="3"/><path fill="#d7261e" d="M30 5L43 5L43 43L30 43Z" opacity=".25"/><path fill="#17150f" d="M12 12C21 10 27 15 27 22L31 27L28 29L28 33L23 34L23 43L11 43L12 35C8 32 6 27 6 22C6 17 8 13 12 12Z"/></svg><span data-s="guide.1"></span></li>
       <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="28" y="12" width="14" height="24" rx="3" fill="none" stroke="#17150f" stroke-width="3"/><path fill="#17150f" d="M6 14C13 12 18 16 18 22L21 26L18 28L18 31L14 32L14 40L5 40Z"/><path stroke="#d7261e" stroke-width="3" stroke-dasharray="3 3" d="M21 23L28 23"/></svg><span data-s="guide.2"></span></li>
     </ol>
-    <label class="btn primary" for="file"><span data-s="pick"></span></label>
-    <input id="file" type="file" accept="image/*" hidden>
-    <p id="status" class="status" role="status" aria-live="polite"></p>
     <hr>
     <h3 data-s="printsTitle"></h3>
     <div id="prints" class="prints"></div>
-    <hr>
-    <h3 data-s="faqTitle"></h3>
-    <div id="faq" class="faq"></div>
   </section>
 
   <!-- 2. edit -->
   <section id="edit" hidden>
     <h2 data-s="editTitle"></h2>
-    <div id="warn" class="warn" role="alert" hidden><b data-s="warnTitle"></b><div id="warnList"></div><p data-s="warnAdvice"></p></div>
+    <div id="warn" class="warn" role="alert" hidden><b data-s="warnTitle"></b><div id="warnList"></div><details><summary data-s="warnFix"></summary><p data-s="warnAdvice"></p></details></div>
     <canvas id="photo" aria-label="Your photo with the profile line"></canvas>
-    <p class="hint" id="hint" data-s="editHint"></p>
-    <div class="row">
-      <button class="btn small" id="undo" data-s="undo"></button>
-      <button class="btn small" id="reset" data-s="reset"></button>
-      <button class="btn small" id="flip" data-s="flip"></button>
-    </div>
-    <div class="row">
-      <button class="btn small" id="bg" data-s="background" aria-pressed="false"></button>
-      <button class="btn small" id="snap" data-s="snap" aria-pressed="true"></button>
-      <button class="btn small" id="fit" data-s="fitAll"></button>
-    </div>
-    <label class="tol" id="tolRow" hidden><span data-s="tolerance"></span><input type="range" id="tol" min="5" max="120" step="1"></label>
-    <div id="editStage"></div>
-    <div class="stack">
-      <button class="btn primary" id="next" data-s="next"></button>
-      <button class="btn" data-change data-s="changePhoto"></button>
-    </div>
-  </section>
-
-  <!-- 3. order -->
-  <section id="order" hidden>
-    <h2 data-s="orderTitle"></h2>
-    <div id="orderStage"></div>
-    <div class="price"><b data-s="price"></b><span data-s="priceNote"></span></div>
+    <div class="hint" id="hint"><p class="lead" data-s="editHint"></p><p data-s="fixHint"></p><ul id="gestures"></ul></div>
+    <p class="hint lead" id="bgHint" data-s="bgHint" hidden></p>
+    <div class="stage" id="stage" hidden><canvas id="three"></canvas><small data-s="previewHint"></small></div>
     <fieldset class="colours"><legend data-s="colourTitle"></legend><div id="colours"></div><p id="marbleNote" data-s="marbleNote" hidden></p></fieldset>
-    <label class="check"><input type="checkbox" id="rights"><i></i><span data-s="rights"></span></label>
-    <div class="stack">
-      <button class="btn primary" id="checkout" data-s="checkout" disabled></button>
+    <p class="fine" data-s="made"></p>
+    <button class="btn" data-change data-s="changePhoto"></button>
+    <div class="dock"><!-- pinned to the bottom of the screen: the editing controls, then Checkout and the rights line it confirms -->
+      <label class="tol" id="tolRow" hidden><span data-s="tolerance"></span><input type="range" id="tol" min="5" max="120" step="1"></label>
+      <div class="tools"><!-- history | view and drawing | fixing the photo -->
+        <div><button class="btn tool" id="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span data-s="undo"></span></button><button class="btn tool" id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5"/></svg><span data-s="reset"></span></button></div>
+        <div><button class="btn tool" id="fit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span data-s="fitAll"></span></button></div>
+        <div><button class="btn tool" id="flip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20" stroke-dasharray="2 3"/><path d="M9 5L3 19h6z" fill="currentColor"/><path d="M15 5l6 14h-6z"/></svg><span data-s="flip"></span></button><button class="btn tool" id="bg" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l6 6M18 2l4 4-3 3-4-4zM16 8l-9 9-4 1 1-4 9-9"/></svg><span data-s="background"></span></button></div>
+      </div>
+      <button class="btn primary" id="checkout" data-s="checkout"></button>
+      <p class="fine" data-s="rights"></p>
       <p id="done" class="status" role="status" aria-live="polite"></p>
-      <button class="btn" id="back" data-s="back"></button>
-      <button class="btn" data-change data-s="changePhoto"></button>
     </div>
   </section>
 
-  <div class="stage" id="stage" hidden><canvas id="three"></canvas><small data-s="previewHint"></small></div>
 </main>
 
-<footer><hr><p data-s="credit"></p><p class="links"><a href="shipping.html">Shipping &amp; returns</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="legal.html">Legal notice</a></p></footer>
+<footer><hr><p class="links"><a href="shipping.html">Shipping &amp; returns</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="legal.html">Legal notice</a></p></footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

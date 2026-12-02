@@ -1,4 +1,4 @@
-// The page: start -> edit -> order. Each screen has its module (edit.js, preview.js, order.js);
+// The page: start -> edit (line, 3D, colour, Checkout). Modules: edit.js, preview.js, order.js;
 // this file only fills in the text and moves between them. Geometry: geometry.js, text: strings.js.
 import { S } from "./strings.js";
 import { loadPhoto, startEditing, design, restore, edits } from "./edit.js";
@@ -17,14 +17,13 @@ $("colours").append(...S.colours.map(([id, name], i) => { // native radios: arro
   return h("label", "", r, sw, h("span", name));
 }));
 $("colours").onchange = (e) => { setColour(e.target.value); $("marbleNote").hidden = e.target.value !== "marble"; };
-$("how").append(...S.how.map((t) => h("li", t)));
-$("prints").append(...S.prints.map((t) => h("figure", "", h("div", S.printsPlaceholder), h("figcaption", t))));
-$("faq").append(...S.faq.map(([q, a]) => h("details", "", h("summary", q), h("p", a))));
+$("gestures").append(...S.gestures.map(([verb, rest]) => h("li", "", h("b", verb), " " + rest)));
+$("prints").append(...S.colours.map(([, t]) => h("figure", "", h("div", S.printsPlaceholder), h("figcaption", t))));
 
-function show(name) { // the 3D stage moves between the edit and order screens
-  for (const s of ["start", "edit", "order"]) $(s).hidden = s !== name;
-  $("stage").hidden = name === "start";
-  if (name !== "start") $(name + "Stage").append($("stage"));
+function show(name) {
+  for (const s of ["start", "edit"]) $(s).hidden = s !== name;
+  $("stage").hidden = name === "start"; // stops the 3D render loop
+  if (name === "edit") openOrder(design);
   scrollTo(0, 0);
 }
 
@@ -50,14 +49,9 @@ $("file").addEventListener("change", async (e) => {
 });
 
 for (const b of document.querySelectorAll("[data-change]")) b.onclick = () => { show("start"); $("file").click(); };
-$("next").onclick = () => {
-  if (edits) track("line_edited", { count: edits }); // once, on leaving the edit screen (flip and reset are not counted)
-  openOrder(design());
-  show("order");
-};
-$("back").onclick = () => show("edit");
+$("checkout").addEventListener("click", () => { if (edits) track("line_edited", { count: edits }); }); // flip and reset are not counted
 
-// Cancel on the payment page lands on ?cancelled: back to the order screen with the same design
+// Cancel on the payment page lands on ?cancelled: back to the edit screen with the same design and colour
 takeDraft().then(async (draft) => {
   if (!draft || !new URLSearchParams(location.search).has("cancelled")) return;
   history.replaceState(null, "", location.pathname);
@@ -66,8 +60,6 @@ takeDraft().then(async (draft) => {
     await restore(draft.photo, draft);
     const tick = (el) => { if (el) { el.checked = true; el.dispatchEvent(new Event("change", { bubbles: true })); } };
     tick(document.querySelector(`input[name="colour"][value="${draft.colour}"]`));
-    tick($("rights")); // they confirmed it before paying
-    $("next").onclick();
   } catch (err) {
     console.error(err);
     show("start");

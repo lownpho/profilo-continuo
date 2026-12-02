@@ -1,4 +1,4 @@
-// The order page: rights checkbox and checkout. Checkout sends the design (never the photo) to
+// Checkout, at the bottom of the edit screen (the tap confirms the rights line under it). It sends the design (never the photo) to
 // POST /api/order and goes to the payment page it returns. The STL is built from the stored
 // outline later, with geometry.js outlineToSTL, so nothing is built here.
 import { S } from "./strings.js";
@@ -7,12 +7,13 @@ import { track } from "./track.js";
 
 const $ = (id) => document.getElementById(id);
 let full = false; // today's slots are gone: Checkout stays disabled
-let d = null; // the design being ordered: what edit.js's design() returned
+export const isFull = () => full;
+let getDesign = null, d = null; // edit.js design(); d = what it returned at the Checkout tap
 
-export function openOrder(design) {
-  d = design;
+export function openOrder(design) { // on entering the edit screen
+  getDesign = design;
   full = false;
-  track("order_viewed");
+  $("checkout").disabled = !design().auto;
   $("done").textContent = "";
   fetch("api/slots").then((r) => r.json()).then((j) => { // the API refuses anyway; this just says so up front
     full = j.full;
@@ -23,7 +24,6 @@ export function openOrder(design) {
 export const colour = () => document.querySelector('input[name="colour"]:checked').value; // an id from strings.js S.colours
 
 $("colours").addEventListener("change", (e) => track("colour_picked", { colour: e.target.value }));
-$("rights").onchange = (e) => { $("checkout").disabled = full || !e.target.checked; };
 
 // What the API stores: the approved line and its outline, the colour, the rights timestamp.
 function orderBody() {
@@ -34,13 +34,13 @@ function orderBody() {
     curve: cur.curve.map(([x, y]) => [r1(x), r1(y)]),   // the line through them, to 0.1 px (size cap)
     outline: cur.outline,                               // [radius, height] mm, bottom -> crown: revolve = STL, kept exact
     settings: SETTINGS,
-    rightsConfirmedAt: new Date().toISOString(),
+    rightsConfirmedAt: new Date().toISOString(),       // the Checkout tap, under the rights line
   });
 }
 
 $("checkout").onclick = async () => {
-  if (!$("rights").checked) return;
   const btn = $("checkout");
+  d = getDesign();
   btn.disabled = true;
   $("done").textContent = S.toPayment;
   track("checkout_started");

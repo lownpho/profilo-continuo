@@ -94,7 +94,7 @@ export async function getOrder(env, id) {
 
 // THE paid handler: the fake checkout calls it now, the Stripe webhook later. Safe to run any
 // number of times: only the first run changes the order (a conditional write, so two runs at
-// once can't both win). payment: {provider, ref, amountTotal, shippingCost (cents), currency,
+// once can't both win). payment: {provider, ref, amountTotal (cents), currency,
 // customer: {email, name, phone}, shipping: {name, address: {line1, line2, city, postal_code, country}}}.
 // The maker's email (mail.js) goes out from here, on the first run only, so every provider shares it.
 // Returns {order, first} (first: this run marked it paid), or null for an unknown order.

@@ -6,14 +6,12 @@
 import { S, PRICE } from "../website/strings.js";
 import { getOrder, markPaid, ID } from "./orders.js";
 
-export const SHIPPING = { IE: 1000, EU: 2200 }; // cents: Ireland, rest of the EU
 export const COUNTRIES = { // ship-to: the EU27, Ireland first
   IE: "Ireland", AT: "Austria", BE: "Belgium", BG: "Bulgaria", HR: "Croatia", CY: "Cyprus", CZ: "Czechia",
   DK: "Denmark", EE: "Estonia", FI: "Finland", FR: "France", DE: "Germany", GR: "Greece", HU: "Hungary",
   IT: "Italy", LV: "Latvia", LT: "Lithuania", LU: "Luxembourg", MT: "Malta", NL: "Netherlands",
   PL: "Poland", PT: "Portugal", RO: "Romania", SK: "Slovakia", SI: "Slovenia", ES: "Spain", SE: "Sweden",
 };
-export const shippingFor = (country) => (country === "IE" ? SHIPPING.IE : SHIPPING.EU);
 export const successUrl = (origin, id) => `${origin}/success.html?order=${id}`;
 export const cancelUrl = (origin) => `${origin}/?cancelled`;
 
@@ -59,24 +57,18 @@ ${field("email", "Email", "test@example.com")}${field("name", "Name", "Test Cust
 ${field("line1", "Address", "1 Test Street")}${field("city", "City", "Dublin")}${field("postal_code", "Postcode", "D01 TEST")}
 <label>Country<select name="country" id="country">${opts}</select></label>
 ${field("phone", "Phone", "+353 1 000 0000")}
-<table><tr><td>Head</td><td>${eur(head)}</td></tr><tr><td>Shipping</td><td id="ship"></td></tr><tr><th>Total</th><th id="total"></th></tr></table>
+<table><tr><td>Head, shipping included</td><td>${eur(head)}</td></tr><tr><th>Total</th><th>${eur(head)}</th></tr></table>
 <button>Pay</button><a class="b" href="${cancelUrl(new URL(request.url).origin)}">Cancel</a>
 </form>
-<script>
-const s = ${JSON.stringify(SHIPPING)}, head = ${head}, eur = (c) => "€ " + (c / 100).toFixed(2).replace(".00", "");
-const upd = () => { const c = document.getElementById("country").value === "IE" ? s.IE : s.EU;
-  document.getElementById("ship").textContent = eur(c); document.getElementById("total").textContent = eur(head + c); };
-document.getElementById("country").onchange = upd; upd();
-</script></body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+</body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
 async function fakePay(request, env) { // what Stripe would report on payment, then its redirect
   const f = await request.formData(), v = (k) => String(f.get(k) || "").slice(0, 200);
   const id = v("order"), country = v("country");
   if (!ID.test(id) || !COUNTRIES[country]) return new Response("Bad request", { status: 400 });
-  const shippingCost = shippingFor(country);
   const done = await markPaid(env, id, {
-    provider: "fake", ref: `fake_${id}`, amountTotal: PRICE * 100 + shippingCost, shippingCost, currency: "eur",
+    provider: "fake", ref: `fake_${id}`, amountTotal: PRICE * 100, currency: "eur",
     customer: { email: v("email"), name: v("name"), phone: v("phone") },
     shipping: { name: v("name"), address: { line1: v("line1"), line2: "", city: v("city"), postal_code: v("postal_code"), country } },
   });

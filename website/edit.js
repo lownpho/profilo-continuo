@@ -1,8 +1,9 @@
-// The photo editor: the line on the photo, its dots, zoom and pan, snapping, background pick.
+// The photo editor: the line on the photo, its dots, zoom and pan, background pick.
 import { S } from "./strings.js";
 import { SETTINGS, process, controlPoints, splineCurve, outlineFromCurve } from "./geometry.js";
 import { build3D } from "./preview.js";
 import { track } from "./track.js";
+import { isFull } from "./order.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,7 +27,7 @@ export async function loadPhoto(file) {
   ctx.drawImage(im, 0, 0, photo.width, photo.height);
   const d = ctx.getImageData(0, 0, photo.width, photo.height);
   img = { width: d.width, height: d.height, data: d.data };
-  flip = false; pick = null; grad = null; undo = []; auto = null; edits = 0;
+  flip = false; pick = null; undo = []; auto = null; edits = 0;
   setMode(null);
 }
 
@@ -57,9 +58,9 @@ const pushUndo = (u) => { undo.push(u); edits++; };
 // (previewed and ordered).
 // pick = background colours the customer tapped; view = what the photo canvas shows.
 let auto = null, points = null, cur = null, crop = null, press = null, pick = null, view = null, atHead = true;
-let mode = null, snapOn = true, grad = null;
+let mode = null;
 const DOT_GAP = 26, HIT = 24, TAP = 6;   // CSS px: spacing between dots, finger reach, tap tolerance
-const ASPECT = 0.85, SNAP = 14, SNAP_MIN = 60, MAX_S = 6; // canvas w/h; snap reach (CSS px); weakest edge; max zoom (CSS px per image px)
+const ASPECT = 0.85, MAX_S = 6; // canvas w/h; max zoom (CSS px per image px)
 const photoEl = $("photo");
 
 // The automatic line for the current photo, flip and pick. keepSide: a background pick never
@@ -87,7 +88,8 @@ function update() { // after any change to the points: curve, warning, photo, 3D
   $("warn").hidden = !w.length;
   $("warnList").replaceChildren(...w.map((t) => Object.assign(document.createElement("p"), { textContent: t })));
   $("undo").disabled = !undo.length;
-  $("next").disabled = $("flip").disabled = !auto;
+  $("flip").disabled = !auto;
+  $("checkout").disabled = !auto || isFull(); // no line, or no slots left today
   $("tolRow").hidden = !pick;
   if (pick) $("tol").value = pick.t;
   $("stage").hidden = !auto;
@@ -105,7 +107,7 @@ function cropBox() {
 }
 
 // ---------- view: zoom and pan ----------
-const size = () => { const W = photoEl.clientWidth; return [W, W / ASPECT]; };
+const size = () => [photoEl.clientWidth, photoEl.clientHeight]; // set by CSS: fits the screen above the dock
 const whole = () => ({ x0: 0, y0: 0, cw: img.width, ch: img.height });
 const headScale = () => size()[0] / (crop || whole()).cw; // dot spacing is set at the head view
 function fitTo(box) { // box in image px -> centred in the canvas; null = the whole photo
@@ -114,7 +116,7 @@ function fitTo(box) { // box in image px -> centred in the canvas; null = the wh
   atHead = Boolean(box);
   fitLabel();
 }
-const fitLabel = () => { $("fit").textContent = crop && !atHead ? S.fitHead : S.fitAll; };
+const fitLabel = () => { $("fit").lastChild.textContent = crop && !atHead ? S.fitHead : S.fitAll; };
 function clampView() { // keep at least a quarter of the photo in sight
   const [W, H] = size(), sMin = 0.8 * Math.min(W / img.width, H / img.height);
   view.s = Math.min(MAX_S, Math.max(sMin, view.s));
@@ -135,7 +137,6 @@ $("fit").onclick = () => { fitTo(atHead || !crop ? null : crop); draw(); };
 function draw() {
   const c = photoEl, [W, Hc] = size(), dpr = devicePixelRatio || 1;
   clampView();
-  c.style.height = Hc + "px";
   c.width = Math.round(W * dpr); c.height = Math.round(Hc * dpr);
   const ctx = c.getContext("2d");
   ctx.scale(dpr, dpr);
@@ -180,47 +181,11 @@ function loupe(ctx, W, Hc) {
   ctx.strokeStyle = "#17150f"; ctx.lineWidth = 3; ctx.stroke();
 }
 
-// ---------- snapping: a dragged dot slides along the line's normal to the strongest edge nearby ----------
-function gradient() { // colour edge strength per pixel: Sobel, strongest channel
-  const { width: w, height: h, data: d } = img, g = new Float32Array(w * h), a = (i, c) => d[i * 4 + c];
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x;
-    let best = 0;
-    for (let c = 0; c < 3; c++) {
-      const gx = a(i - w + 1, c) + 2 * a(i + 1, c) + a(i + w + 1, c) - a(i - w - 1, c) - 2 * a(i - 1, c) - a(i + w - 1, c);
-      const gy = a(i + w - 1, c) + 2 * a(i + w, c) + a(i + w + 1, c) - a(i - w - 1, c) - 2 * a(i - w, c) - a(i - w + 1, c);
-      best = Math.max(best, gx * gx + gy * gy);
-    }
-    g[i] = Math.sqrt(best);
-  }
-  return g;
-}
-
-function snap(k, x, y) {
-  if (!snapOn) return [x, y];
-  grad ||= gradient();
-  const a = points[Math.max(0, k - 1)], b = points[Math.min(points.length - 1, k + 1)], top = k === points.length - 1;
-  let nx = top ? 0 : a.y - b.y, ny = top ? 1 : b.x - a.x; // the top dot slides along the axis
-  const L = Math.hypot(nx, ny), R = SNAP / view.s;
-  if (!L) return [x, y];
-  nx /= L; ny /= L;
-  let best = SNAP_MIN, out = [x, y];
-  for (let t = -R; t <= R; t += 0.5) {
-    const px = Math.round(x + t * nx), py = Math.round(y + t * ny);
-    if (px < 0 || py < 0 || px >= img.width || py >= img.height) continue;
-    const v = grad[py * img.width + px] * (1 - 0.5 * (t / R) ** 2); // near the finger wins a tie
-    if (v > best) { best = v; out = [x + t * nx, y + t * ny]; }
-  }
-  return out;
-}
-
-$("snap").onclick = () => { snapOn = !snapOn; $("snap").setAttribute("aria-pressed", snapOn); };
-
 // ---------- background: tap the wall, the line is found against the tapped colours ----------
 function setMode(m) {
   mode = m;
   $("bg").setAttribute("aria-pressed", m === "bg");
-  $("hint").textContent = m === "bg" ? S.bgHint : S.editHint;
+  $("hint").hidden = m === "bg"; $("bgHint").hidden = m !== "bg";
 }
 $("bg").onclick = () => setMode(mode === "bg" ? null : "bg");
 
@@ -243,8 +208,7 @@ function pickAt(cx, cy) { // median colour of a 7x7 patch under the tap
 $("tol").onchange = (e) => setPick({ ...pick, t: +e.target.value });
 
 // ---------- touch: drag a dot, tap to add/remove, one finger pans, two fingers zoom ----------
-// Drag a dot: it follows the finger (relative, so grabbing beside it is fine) and snaps to the
-// edge. The top dot slides along the axis. Tap a dot to remove it; tap elsewhere to add one.
+// Drag a dot: it follows the finger (relative, so grabbing beside it is fine). The top dot slides along the axis. Tap a dot to remove it; tap elsewhere to add one.
 const ptrs = new Map();
 let pinch = null;
 const pos = (e) => { const r = photoEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -292,8 +256,7 @@ photoEl.addEventListener("pointermove", (e) => {
     return draw();
   }
   const k = press.k, top = k === points.length - 1, p = points[k];
-  const [sx, sy] = snap(k, top ? auto.axisX : press.x + dx / view.s, press.y + dy / view.s);
-  p.x = top ? auto.axisX : sx; p.y = sy;
+  p.x = top ? auto.axisX : press.x + dx / view.s; p.y = press.y + dy / view.s;
   cur = { ...cur, ...splineCurve(points) };
   draw();
 });
@@ -309,13 +272,12 @@ photoEl.addEventListener("pointerup", (e) => {
   if (k >= 0 && moved) { pushUndo({ pick, points: before }); return update(); }
   if (k > 0 && k < points.length - 1) { pushUndo({ pick, points: before }); points.splice(k, 1); return update(); } // tap on a dot
   if (k >= 0) return draw();                                                                                    // ends stay
-  // tap on the photo: a new dot on the line if the tap is on it, else where the finger was, snapped
+  // tap on the photo: a new dot on the line if the tap is on it, else where the finger was
   let best = 0, bd = Infinity;
   cur.curve.forEach((q, i) => { const [x, y] = toCanvas(q), d = Math.hypot(x - ox, y - oy); if (d < bd) { bd = d; best = i; } });
   const on = bd <= HIT, j = cur.seg[best] + 1, [x, y] = on ? cur.curve[best] : fromCanvas(ox, oy);
   pushUndo({ pick, points: before });
   points.splice(j, 0, { x, y });
-  if (!on) [points[j].x, points[j].y] = snap(j, x, y);
   update();
 });
 

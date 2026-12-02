@@ -1,5 +1,5 @@
 // The one analytics call: track(name, props). Funnel events: photo_picked, line_warning {warnings},
-// line_edited {count}, order_viewed, colour_picked {colour}, checkout_started, checkout_full, paid.
+// line_edited {count} (at Checkout), colour_picked {colour}, checkout_started, checkout_full, paid.
 // Props are short strings or numbers only: never photo data, outline/points, order id or personal data.
 // No cookies, no localStorage.
 export function track(name, props) {

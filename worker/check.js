@@ -65,7 +65,7 @@ const env = { ORDERS: {
 const order = await createOrder(env, ok);
 assert.match(order.orderId, /^PC-[A-Z2-9]{8}$/);
 assert.equal(store.get(`orders/${order.orderId}.json`).meta.status, "pending");
-const pay = { provider: "test", ref: "x", amountTotal: 9900, shippingCost: 1000, currency: "eur" };
+const pay = { provider: "test", ref: "x", amountTotal: 2900, currency: "eur" };
 const [a, b] = await Promise.all([markPaid(env, order.orderId, pay), markPaid(env, order.orderId, pay)]);
 assert.deepEqual([a.first, b.first].sort(), [false, true], "exactly one run marks it paid");
 const again = await markPaid(env, order.orderId, { ...pay, ref: "other" });
@@ -156,7 +156,7 @@ await Promise.all([markPaid(mEnv, mo.orderId, pay), markPaid(mEnv, mo.orderId, p
 await markPaid(mEnv, mo.orderId, pay);
 assert.deepEqual(outboxKeys(), [`outbox/${mo.orderId}.eml`], "one email");
 const eml = store.get(outboxKeys()[0]).body;
-assert.ok(eml.includes(mo.orderId) && /Colour: Futurist red/.test(eml) && /Country: DE/.test(eml) && eml.includes("Admin: https://shop.example/admin\r\n"), eml);
+assert.ok(eml.includes(mo.orderId) && /Colour: Velocity red/.test(eml) && /Country: DE/.test(eml) && eml.includes("Admin: https://shop.example/admin\r\n"), eml);
 assert.ok(!/Secret|secret@|photo/i.test(eml), "no personal data");
 const ao = await adminRoutes["GET /admin/outbox"](new Request(`http://localhost/admin/outbox?order=${mo.orderId}`), mEnv);
 assert.equal(await ao.text(), eml);
