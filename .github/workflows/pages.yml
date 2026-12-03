@@ -4,6 +4,7 @@ name: pages
 on:
   push:
     branches: [free-testing]
+  workflow_dispatch:
 permissions:
   contents: read
   pages: write
