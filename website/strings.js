@@ -44,11 +44,11 @@ export const S = {
   warnFix: "How to fix it",
   warnAdvice: "Tap Wall (the dropper), then the wall beside your face (tap again for any other colour behind you). Or retake it side-on against a plain wall or a bright window, phone at head height.",
 
-  rights: "By checking out you confirm the photo is of you, or you have the permission of the person shown (their parent or guardian if they're under 18), and it isn't a public figure.",
+  rights: "By downloading you confirm the photo is of you, or you have the permission of the person shown (their parent or guardian if they're under 18), and it isn't a public figure.",
   colourTitle: "Colour",
   colours: [["black", "Machine black"], ["white", "Electric white"], ["marble", "Simultaneous marble"], ["red", "Velocity red"]], // [id, name]: the id travels with the order
   marbleNote: "Real marble filament is random: every head is unique.",
-  checkout: "Checkout",
+  checkout: "Download STL",
   toPayment: "Taking you to the payment page…",
   full: "Today's slots are full, back tomorrow.",
   checkoutFailed: "We couldn't start the checkout. Please try again.",

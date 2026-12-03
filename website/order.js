@@ -2,7 +2,7 @@
 // POST /api/order and goes to the payment page it returns. The STL is built from the stored
 // outline later, with geometry.js outlineToSTL, so nothing is built here.
 import { S } from "./strings.js";
-import { SETTINGS } from "./geometry.js";
+import { SETTINGS, outlineToSTL } from "./geometry.js";
 import { track } from "./track.js";
 
 const $ = (id) => document.getElementById(id);
@@ -15,10 +15,7 @@ export function openOrder(design) { // on entering the edit screen
   full = false;
   $("checkout").disabled = !design().auto;
   $("done").textContent = "";
-  fetch("api/slots").then((r) => r.json()).then((j) => { // the API refuses anyway; this just says so up front
-    full = j.full;
-    if (full) { $("done").textContent = S.full; $("checkout").disabled = true; track("checkout_full"); }
-  }).catch(console.error);
+  // static-demo branch: no API, so no slots check
 }
 
 export const colour = () => document.querySelector('input[name="colour"]:checked').value; // an id from strings.js S.colours
@@ -38,24 +35,15 @@ function orderBody() {
   });
 }
 
-$("checkout").onclick = async () => {
-  const btn = $("checkout");
+// static-demo branch: no API or payment; Checkout downloads the STL, built here from the outline.
+$("checkout").onclick = () => {
   d = getDesign();
-  btn.disabled = true;
-  $("done").textContent = S.toPayment;
   track("checkout_started");
-  try {
-    const res = await fetch("api/order", { method: "POST", headers: { "content-type": "application/json" }, body: orderBody() });
-    const j = await res.json();
-    if (res.status === 409) { full = true; $("done").textContent = S.full; track("checkout_full"); return; } // cap hit: Checkout stays disabled
-    if (!res.ok) throw new Error(j.error);
-    await saveDraft().catch(console.error); // without it, Cancel just starts over
-    location.href = j.url;
-  } catch (err) {
-    console.error(err);
-    $("done").textContent = err.message === "too_big" ? S.tooBig : S.checkoutFailed;
-    btn.disabled = false;
-  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([outlineToSTL(d.cur.outline)], { type: "model/stl" }));
+  a.download = `profilo-continuo-${colour()}.stl`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000); // revoking right away can cancel the download
 };
 
 // ---------- the draft: Cancel on the payment page comes back to the same design ----------
