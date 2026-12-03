@@ -86,7 +86,7 @@ hr { border: 0; border-top: var(--rule); margin: 1.6rem 0; }
   border-top: var(--rule); border-bottom: var(--rule);
   background: repeating-linear-gradient(-18deg, transparent 0 22px, rgb(23 21 15 / .07) 22px 25px),
               linear-gradient(-18deg, transparent 58%, var(--red) 58% 59.2%, transparent 59.2% 63%, var(--red) 63% 63.6%, transparent 63.6%); }
-.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; } /* vertical swipes scroll the page */
 .stage small { position: absolute; right: .5rem; bottom: .3rem; font-size: .8rem; }
 
 .colours { border: 0; padding: 0; margin: 1rem 0; }

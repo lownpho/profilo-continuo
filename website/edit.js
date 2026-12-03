@@ -140,6 +140,7 @@ function draw() {
   c.width = Math.round(W * dpr); c.height = Math.round(Hc * dpr);
   const ctx = c.getContext("2d");
   ctx.scale(dpr, dpr);
+  if (auto && auto.mirrored) { ctx.translate(W, 0); ctx.scale(-1, 1); } // the face always looks right on screen
   paint(ctx, view, W, Hc);
   if (press && press.k >= 0 && press.moved) loupe(ctx, W, Hc);
 }
@@ -166,12 +167,13 @@ function paint(ctx, v, W, Hc) {
   });
 }
 
-// Magnifier: the spot under the finger, enlarged, above the finger (beside it near the top).
+// Magnifier: the dot under the finger, enlarged, above the finger; near the top, beside it on the
+// left, away from a right hand (the face looks right, so the hand is over the air in front of it).
 function loupe(ctx, W, Hc) {
-  const p = points[press.k], [x, y] = toCanvas([p.x, p.y]), R = 58, Z = 3, gap = 48;
+  const p = points[press.k], [x, y] = mx(press.f), R = 58, Z = 3, gap = 48;
   let cx = x, cy = y - R - gap;
-  if (cy < R + 4) { cy = y; cx = x > W / 2 ? x - R - gap : x + R + gap; }
-  cx = Math.min(W - R - 4, Math.max(R + 4, cx)); cy = Math.min(Hc - R - 4, Math.max(R + 4, cy));
+  if (cy < R + 4) { cy = y; cx = x > 2 * R + 30 ? x - R - gap : x + R + gap; }
+  cx = mx([Math.min(W - R - 4, Math.max(R + 4, cx))])[0]; cy = Math.min(Hc - R - 4, Math.max(R + 4, cy));
   const s = view.s * Z;
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
@@ -211,7 +213,9 @@ $("tol").onchange = (e) => setPick({ ...pick, t: +e.target.value });
 // Drag a dot: it follows the finger (relative, so grabbing beside it is fine). The top dot slides along the axis. Tap a dot to remove it; tap elsewhere to add one.
 const ptrs = new Map();
 let pinch = null;
-const pos = (e) => { const r = photoEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+// canvas point <-> screen point: the same unless the photo is shown mirrored (draw)
+const mx = ([x, y]) => [auto && auto.mirrored ? photoEl.clientWidth - x : x, y];
+const pos = (e) => { const r = photoEl.getBoundingClientRect(); return mx([e.clientX - r.left, e.clientY - r.top]); };
 const nearestPoint = (cx, cy) => {
   let best = -1, bd = HIT;
   points.forEach((p, k) => { const [x, y] = toCanvas([p.x, p.y]), d = Math.hypot(x - cx, y - cy); if (d < bd) { bd = d; best = k; } });
@@ -235,7 +239,7 @@ photoEl.addEventListener("pointerdown", (e) => {
   }
   if (ptrs.size > 2 || pinch) return;
   const [ox, oy] = pos(e), k = auto && mode !== "bg" ? nearestPoint(ox, oy) : -1;
-  press = { k, ox, oy, moved: false, before: points && points.map((p) => ({ ...p })), v: { ...view } };
+  press = { k, ox, oy, f: [ox, oy], moved: false, before: points && points.map((p) => ({ ...p })), v: { ...view } };
   if (k >= 0) { press.x = points[k].x; press.y = points[k].y; }
 });
 
@@ -247,7 +251,7 @@ photoEl.addEventListener("pointermove", (e) => {
     return;
   }
   if (!press) return;
-  const [x, y] = pos(e), dx = x - press.ox, dy = y - press.oy;
+  const [x, y] = press.f = pos(e), dx = x - press.ox, dy = y - press.oy;
   if (!press.moved && Math.hypot(dx, dy) < TAP) return;
   press.moved = true;
   if (press.k < 0) { // pan
